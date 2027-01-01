@@ -440,6 +440,7 @@ void BeginDraw() {
 						ImGui::PushID(21);
 				        ImGui::Checkbox(OBFUSCATE("KillAura"), &killAura);
 				        if (killAura) {
+                            ImGui::Checkbox(OBFUSCATE("Silent Rotations"), &silentRotations);
                             ImGui::PushItemWidth(calcResX * 200);
                             if (ImGui::DragFloat(OBFUSCATE("Kill Range"), &killRange, 0.015f, 1.0f, 10.0f, "%.1f")) {
 					            if (killRange > rotationsRange) rotationsRange = killRange;
