@@ -1302,14 +1302,13 @@ void BaseActorRenderer_renderText(void *a1, void *a2, void *a3, void *a4, void *
 pthread_t cheatThread;
 bool isHackLoaded = false;
 void *hack_thread(void *) {
-    // This APK runs under com.mojang.minecraftpe.platforms, not inside the
-    // Minecraft package. Android isolates the two processes, so this process
-    // cannot safely resolve or patch Minecraft's libminecraftpe.so.
-    // Keep the 26.70 baseline UI usable while native hook integration remains
-    // disabled until a supported same-process loader exists.
+    // The APK injector loads this library from Minecraft's MainActivity, so
+    // JNI_OnLoad executes in the game's process. Process integration alone
+    // does not validate the legacy offsets against the target game version.
+    // Keep all native hooks fail-closed until 26.70 targets are verified.
     if (!ApollonCompat::CanInstallLegacyNativeHooks()) {
         __android_log_print(ANDROID_LOG_WARN, "ApollonCompat",
-            "Minecraft %s: legacy hooks disabled; offsets are unverified and this app is a separate process.",
+            "Minecraft %s: in-process payload loaded; native hooks remain disabled because offsets are unverified.",
             ApollonCompat::kTargetMinecraftVersion);
         return NULL;
     }
