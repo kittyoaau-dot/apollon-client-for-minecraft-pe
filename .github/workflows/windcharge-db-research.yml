@@ -1,4 +1,4 @@
-name: WindCharge database analysis # extract focused function bodies and call paths
+name: WindCharge database analysis # inspect packet input layout and native jump callbacks
 
 on:
   push:
