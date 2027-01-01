@@ -1,0 +1,31 @@
+name: WindCharge database analysis
+
+on:
+  push:
+    branches:
+      - 1.26.71.1-compat
+    paths:
+      - tools/analyze_windcharge_database.sh
+      - .github/workflows/windcharge-db-research.yml
+  workflow_dispatch:
+
+jobs:
+  inspect-latest-arm64-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install archive and search tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full ripgrep
+      - name: Download, verify, and inspect 1.26.71.1 IDA assembly export
+        run: |
+          chmod +x tools/analyze_windcharge_database.sh
+          tools/analyze_windcharge_database.sh
+      - name: Upload reverse-engineering report
+        uses: actions/upload-artifact@v4
+        with:
+          name: windcharge-1.26.71.1-arm64-database-report
+          path: windcharge-db-report.txt
+          if-no-files-found: error
