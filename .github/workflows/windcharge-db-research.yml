@@ -1,4 +1,4 @@
-name: WindCharge database analysis # one-pass extraction of native jump and LocalPlayer tick paths
+name: WindCharge database analysis # fixed one-pass extraction of jump and LocalPlayer tick paths
 
 on:
   push:
