@@ -25,7 +25,7 @@ test -n "${ASM_FILE}"
   rg -n -i --no-heading '6BEDA24|A772168|CDD8840|C937698|D6B0D68|6478734|CFA5130|9D8D7F0' "${ASM_FILE}" || true
   echo
   echo "Candidate native jump-system function starts:"
-  rg -n --no-filename '^sub_(B728188|B728334|B71D8F4|B71DC8C|B71E22C|B71E45C|B70352C|B71DDE0|B7272A4|B7270DC|B8D5E94)([[:space:]]|:|$)' "${ASM_FILE}" > "${WORK_DIR}/function-starts.txt" || true
+  rg -n --no-filename '^sub_(B703664|B703678|B703780|B72CF38|B728188|B728334|B728524|B71D8F4|B71DC8C|B71E22C|B71E45C|B70352C|B71DDE0|B7272A4|B7270DC|B8D5E94)([[:space:]]|:|$)' "${ASM_FILE}" > "${WORK_DIR}/function-starts.txt" || true
   cat "${WORK_DIR}/function-starts.txt"
   echo
   echo "Function bodies:"
@@ -36,8 +36,8 @@ test -n "${ASM_FILE}"
         start_line = a[1]
         symbol = substr(line, index(line, ":") + 1)
         header[start_line] = symbol
-        for (j = start_line; j < start_line + 500; j++) wanted[j] = 1
-        if (start_line + 500 > maxline) maxline = start_line + 500
+        for (j = start_line; j < start_line + 850; j++) wanted[j] = 1
+        if (start_line + 850 > maxline) maxline = start_line + 500
       }
       close(starts_file)
     }
