@@ -63,6 +63,7 @@ int maxMobAuraTick = 3;
 int maxAutoClickTick = 5;
 bool swing = true;
 bool rotations = true;
+bool silentRotations = true;
 bool hurtCheck = true;
 int auraType = 1;
 bool antiBot = true;
@@ -356,6 +357,7 @@ void saveConfig(std::string path) {
 	cfg["deathPosition"] = deathPosition;
 	cfg["targetLock"] = targetLock;
 	cfg["rotations"] = rotations;
+	cfg["silentRotations"] = silentRotations;
 	cfg["playerDeathPosX"] = playerDeathPosX;
 	cfg["playerDeathPosY"] = playerDeathPosY;
 	cfg["playerDeathPosZ"] = playerDeathPosZ;
@@ -562,6 +564,7 @@ void loadConfig(std::string path){
 	deathPosition = cfg.value("deathPosition", deathPosition);
 	targetLock = cfg.value("targetLock", targetLock);
 	rotations = cfg.value("rotations", rotations);
+	silentRotations = cfg.value("silentRotations", silentRotations);
 	playerDeathPosX = cfg.value("playerDeathPosX", playerDeathPosX);
 	playerDeathPosY = cfg.value("playerDeathPosY", playerDeathPosY);
 	playerDeathPosZ = cfg.value("playerDeathPosZ", playerDeathPosZ);
