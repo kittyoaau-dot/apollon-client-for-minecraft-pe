@@ -10,10 +10,6 @@
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
 
-        <service
-            android:name=".MyService"
-            android:exported="false" />
-
         <activity
 			android:name=".Platform1"
 			android:label="Payed_ZEFF"
