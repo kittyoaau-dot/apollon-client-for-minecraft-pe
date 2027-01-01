@@ -1,4 +1,4 @@
-name: WindCharge database analysis # re-run with expanded disassembly windows
+name: WindCharge database analysis # extract focused function bodies and call paths
 
 on:
   push:
