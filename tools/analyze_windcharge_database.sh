@@ -39,20 +39,29 @@ echo "Archive contents:"
   echo "Latest-build player tick and actor-access symbols:"
   rg -n -i --no-heading --max-count 100 'LocalPlayer|normalTick|ClientInstance|getEntityTypeId|getRuntimeActorList|ActorEntityAccess::addOrRemoveComponent|MobIsJumpingFlagComponent' "${EXTRACT_DIR}" || true
   echo
-  echo "MobIsJumpingFlagComponent call-site windows:"
-  for line in 47419064 47419494 47452125 47453796 47467752 47483691 47565449 47573749 47648548 47663726 47677996 47910335 48254563 48271526 53953093 54002363 54008126 54085193; do
-    first=$((line - 35)); last=$((line + 55))
-    echo
-    echo "===== ASM lines ${first}-${last} ====="
-    sed -n "${first},${last}p" "${ASM_FILE}"
-  done
+  echo "MobIsJumpingFlagComponent and NormalTick system call-site windows:"
+  awk '
+    BEGIN {
+      split("47419029-47419119,47419459-47419549,47452090-47452180,47453761-47453851,47467717-47467807,47483656-47483746,47565414-47565504,47573714-47573804,47648513-47648603,47663691-47663781,47677961-47678051,47910300-47910390,48254528-48254618,48271491-48271581,53953058-53953148,54002328-54002418,54008091-54008181,54085158-54085248,47246280-47246420,48184990-48185130", r, ",")
+      n = length(r)
+      for (i = 1; i <= n; i++) {
+        split(r[i], b, "-"); lo[i] = b[1]; hi[i] = b[2]
+      }
+    }
+    {
+      for (i = 1; i <= n; i++) if (NR >= lo[i] && NR <= hi[i]) {
+        if (NR == lo[i]) print "\\n===== ASM lines " lo[i] "-" hi[i] " ====="
+        print
+      }
+    }
+  ' "${ASM_FILE}"
   echo
   echo "Disassembly windows around WindCharge registration, burst, and jump/input references:"
   rg -n -C 45 --max-count 20 'aWindChargeProj|aWindchargeproj|aWindBurstOnHit|aWindBurst[[:space:]]|aPlayerauthinpu|aStartjump|aMobjumpsystem|aJumpfromground|aWindChargeBurs' "${EXTRACT_DIR}" || true
   echo
   ASM_FILE="$(find "${EXTRACT_DIR}" -type f -name '*.asm' | head -n 1)"
   echo "Focused function bodies (first 700 assembly lines each):"
-  for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703D04 sub_B746818 sub_B72DD24 sub_B772AC0 sub_B725408 sub_B726170 sub_A772168 sub_6BEDA24 sub_CDD8840 sub_C937698 sub_D6B0D68 sub_6478734 sub_CFA5130 sub_D252018 sub_D25BEBC sub_C8E2014 sub_F1872CC sub_8178980; do
+  for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703D04 sub_B746818 sub_B72DD24 sub_B772AC0 sub_B725408 sub_B726170 sub_A772168 sub_6BEDA24 sub_CDD8840 sub_C937698 sub_D6B0D68 sub_6478734 sub_CFA5130 sub_D252018 sub_D25BEBC sub_C8E2014 sub_F1872CC sub_8178980 sub_B8D5E94; do
     start="$(rg -n "^${symbol}[[:space:]]" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
     if [[ -n "${start}" ]]; then
       end="$(rg -n "^; End of function ${symbol}" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
