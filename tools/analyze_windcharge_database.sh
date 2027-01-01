@@ -38,21 +38,23 @@ test -n "${ASM_FILE}"
     BEGIN {
       n = split("47419029-47419119,47419459-47419549,47452090-47452180,47453761-47453851,47467717-47467807,47483656-47483746,47565414-47565504,47573714-47573804,47648513-47648603,47663691-47663781,47677961-47678051,47910300-47910390,48254528-48254618,48271491-48271581,53953058-53953148,54002328-54002418,54008091-54008181,54085158-54085248,47246280-47246420,48184990-48185130,56127925-56128060,75287600-75287740,79095840-79095980,79097050-79097200,80192280-80192480,95851590-95851790,47380060-47380395,47381590-47381880,47495260-47495480,59864040-59864220,59874920-59875120,59882690-59882900,59889580-59889840,28258290-28258420", ranges, ",")
       for (i = 1; i <= n; i++) {
-        split(ranges[i], b, "-"); lo[i] = b[1]; hi[i] = b[2]
+        split(ranges[i], b, "-")
+        lo = b[1]; hi = b[2]
+        header[lo] = "ASM lines " lo "-" hi
+        for (j = lo; j <= hi; j++) wanted[j] = 1
       }
       while ((getline line < starts_file) > 0) {
         split(line, a, ":")
-        start[a[2]] = a[1]
+        start_line = a[1]
+        symbol = substr(line, index(line, ":") + 1)
+        header[start_line] = "FUNCTION " symbol " @ line " start_line
+        for (j = start_line; j < start_line + 350; j++) wanted[j] = 1
       }
       close(starts_file)
     }
     {
-      for (i = 1; i <= n; i++) if (NR >= lo[i] && NR <= hi[i]) {
-        if (NR == lo[i]) print "\\n===== ASM lines " lo[i] "-" hi[i] " ====="
-        print
-      }
-      for (symbol in start) if (NR >= start[symbol] && NR < start[symbol] + 350) {
-        if (NR == start[symbol]) print "\\n===== FUNCTION " symbol " @ line " start[symbol] " ====="
+      if (wanted[NR]) {
+        if (header[NR] != "") print "\\n===== " header[NR] " ====="
         print
       }
     }
