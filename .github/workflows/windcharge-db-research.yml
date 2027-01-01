@@ -1,4 +1,4 @@
-name: WindCharge database analysis
+name: WindCharge database analysis # re-run with expanded disassembly windows
 
 on:
   push:
