@@ -58,6 +58,37 @@ echo "Archive contents:"
   echo
   echo "Wind burst component vtable/type references:"
   rg -n -C 40 --max-count 20 '13C88818|WindChargeProjectile|wind_burst_on_hit' "${ASM_FILE}" || true
+  echo
+  echo "Exact PlayerAuthInput, projectile, and jump code windows:"
+  for range in \
+    56127925,56128060 \
+    75287600,75287740 \
+    79095840,79095980 \
+    79097050,79097200 \
+    80192280,80192480 \
+    95851590,95851790 \
+    47380060,47380395 \
+    47381590,47381880 \
+    47495260,47495480 \
+    59864040,59864220 \
+    59874920,59875120 \
+    59882690,59882900 \
+    59889580,59889840; do
+      echo
+      echo "===== ASM lines ${range} ====="
+      sed -n "${range}p" "${ASM_FILE}"
+  done
+  echo
+  echo "Additional jump-system callbacks:"
+  for symbol in sub_B703D04 sub_B746818 sub_B725408 sub_B726170 sub_B747000; do
+    start="$(rg -n "^${symbol}[[:space:]]" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
+    if [[ -n "${start}" ]]; then
+      limit=$((start + 399))
+      echo
+      echo "===== ${symbol} (ASM lines ${start}-${limit}) ====="
+      sed -n "${start},${limit}p" "${ASM_FILE}"
+    fi
+  done
 } | tee "${REPORT}"
 
 echo "Report written to ${REPORT}"
