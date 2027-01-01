@@ -21,6 +21,18 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-30 build-tools;30.0.3 ndk;23.1.7779620
+      - name: Inspect latest 1.26.71.1 ARM64 reverse-engineering database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full ripgrep
+          chmod +x tools/analyze_windcharge_database.sh
+          tools/analyze_windcharge_database.sh
+      - name: Upload WindCharge database report
+        uses: actions/upload-artifact@v4
+        with:
+          name: windcharge-1.26.71.1-arm64-database-report
+          path: windcharge-db-report.txt
+          if-no-files-found: error
       - name: Test APK injector
         run: |
           python3 -m py_compile tools/inject_apollon.py
