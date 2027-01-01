@@ -14,7 +14,7 @@ with Apollon's native payload loaded by Minecraft's own MainActivity.
 5. Install the rebuilt package. A different signing key may require uninstalling
    the original package first; back up worlds and data before doing that.
 
-The injector verifies the package name and exact
+The injector has regression tests covering package validation, bootstrap injection, native-library packaging, and repeat execution. The injector verifies the package name and exact
 Lcom/mojang/minecraftpe/MainActivity; smali descriptor. It adds a bootstrap
 class and a call after the superclass onCreate, then copies the native library
 into the APK's ARM64 native-library directory. Android loads the library in
