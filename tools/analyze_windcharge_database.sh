@@ -25,6 +25,9 @@ test -n "${ASM_FILE}"
   echo "Archive SHA-256: ${EXPECTED_SHA256}"
   echo "ASM: ${ASM_FILE}"
   echo
+  echo "Old 26.70 offset address occurrences in the 1.26.71.1 database:"
+  rg -n -i --no-heading '6BEDA24|A772168|CDD8840|C937698|D6B0D68|6478734|CFA5130|9D8D7F0' "${ASM_FILE}" || true
+  echo
   echo "Native jump component and local-player tick system excerpts:"
   sed -n \
     -e '21620730,21621080p' \
