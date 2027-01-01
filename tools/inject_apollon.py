@@ -40,9 +40,12 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
     source = activity_file.read_text(encoding="utf-8")
     marker = "invoke-static {}, Lcom/apollon/Bootstrap;->load()V"
     if marker not in source:
-        method_start = source.find(".method", source.find("onCreate(Landroid/os/Bundle;)V"))
-        if method_start < 0:
+        signature_pos = source.find("onCreate(Landroid/os/Bundle;)V")
+        if signature_pos < 0:
             raise RuntimeError("MainActivity.onCreate(Bundle) was not found")
+        method_start = source.rfind(".method", 0, signature_pos)
+        if method_start < 0:
+            raise RuntimeError("Could not locate the onCreate method declaration")
         method_end = source.find(".end method", method_start)
         if method_end < 0:
             raise RuntimeError("Could not determine the end of MainActivity.onCreate")
