@@ -50,8 +50,11 @@ class InjectorTests(unittest.TestCase):
         self.run_injector()
         activity = (self.smali / "com/mojang/minecraftpe/MainActivity.smali").read_text()
         self.assertIn("invoke-static {}, Lcom/apollon/Bootstrap;->load()V", activity)
+        self.assertIn("dispatchTouchEvent(Landroid/view/MotionEvent;)Z", activity)
+        self.assertIn("Lcom/apollon/Bootstrap;->onTouch(FFI)Z", activity)
         bootstrap = (self.smali / "com/apollon/Bootstrap.smali").read_text()
         self.assertIn('const-string v0, "ReverseSigma"', bootstrap)
+        self.assertIn(".method public static native onTouch(FFI)Z", bootstrap)
         packaged = self.root / "lib/arm64-v8a/libReverseSigma.so"
         self.assertEqual(packaged.read_bytes(), self.native.read_bytes())
 
@@ -60,6 +63,7 @@ class InjectorTests(unittest.TestCase):
         self.run_injector()
         activity = (self.smali / "com/mojang/minecraftpe/MainActivity.smali").read_text()
         self.assertEqual(activity.count("Lcom/apollon/Bootstrap;->load()V"), 1)
+        self.assertEqual(activity.count("Lcom/apollon/Bootstrap;->onTouch(FFI)Z"), 1)
 
     def test_rejects_wrong_package(self):
         manifest = self.root / "AndroidManifest.xml"
