@@ -21,6 +21,10 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-30 build-tools;30.0.3 ndk;23.1.7779620
+      - name: Test APK injector
+        run: |
+          python3 -m py_compile tools/inject_apollon.py
+          python3 -m unittest discover -s tests -v
       - name: Build ARM64 native payload
         run: |
           chmod +x ./gradlew
