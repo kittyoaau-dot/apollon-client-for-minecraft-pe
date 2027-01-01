@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <android/native_activity.h>
+#include <android/log.h>
 #include <errno.h>
 
 #include <string.h>
@@ -99,6 +100,7 @@ NoCaveVignette
 ;} hexPatches;
 
 
+#include "compatibility.h"
 #include "offsets.h"
 #include "dark_theme.h"
 #include "Vector.h"
@@ -1300,6 +1302,17 @@ void BaseActorRenderer_renderText(void *a1, void *a2, void *a3, void *a4, void *
 pthread_t cheatThread;
 bool isHackLoaded = false;
 void *hack_thread(void *) {
+    // This APK runs under com.mojang.minecraftpe.platforms, not inside the
+    // Minecraft package. Android isolates the two processes, so this process
+    // cannot safely resolve or patch Minecraft's libminecraftpe.so.
+    // Keep the 26.70 baseline UI usable while native hook integration remains
+    // disabled until a supported same-process loader exists.
+    if (!ApollonCompat::CanInstallLegacyNativeHooks()) {
+        __android_log_print(ANDROID_LOG_WARN, "ApollonCompat",
+            "Minecraft %s: legacy hooks disabled; offsets are unverified and this app is a separate process.",
+            ApollonCompat::kTargetMinecraftVersion);
+        return NULL;
+    }
     if (!isHackLoaded) {
     ProcMap mineMap;
     do {
