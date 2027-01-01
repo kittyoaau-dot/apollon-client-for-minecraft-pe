@@ -17,7 +17,6 @@
 
 extern void BeginDraw();
 extern void RenderNotifications();
-extern bool panic;
 
 namespace {
 using EglSwapBuffers = EGLBoolean (*)(EGLDisplay, EGLSurface);
@@ -69,7 +68,7 @@ bool EnsureContext(EGLDisplay display, EGLSurface surface) {
 EGLBoolean HookedEglSwapBuffers(EGLDisplay display, EGLSurface surface) {
     if (g_originalSwapBuffers) {
         std::lock_guard<std::mutex> lock(g_imguiMutex);
-        if (EnsureContext(display, surface) && g_menuVisible && !panic) {
+        if (EnsureContext(display, surface) && g_menuVisible) {
             ImGui_ImplOpenGL3_NewFrame();
             ImGui::NewFrame();
             BeginDraw();
