@@ -1,4 +1,4 @@
-name: WindCharge database analysis # optimized latest database symbol and callback extraction
+name: WindCharge database analysis # fast one-pass latest database symbol and callback extraction
 
 on:
   push:
