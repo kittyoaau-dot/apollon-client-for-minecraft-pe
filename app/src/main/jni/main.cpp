@@ -433,12 +433,14 @@ void *Intersects(Mob *thiz, vec3_t *a2, vec3_t *a3) {
 		}
 		
 		if (fireballRotation || itemRotation || !mobList.empty() || !playerList.empty()) {
-			if (rotations) {
+            // Silent rotations modify outgoing player-auth input only. Do not mutate
+            // the local actor's view/head/body rotation while silent mode is enabled.
+			if (rotations && !silentRotations) {
                 if (!isLANGame && !emulateNativeAttack) thiz->setYBodyRotation(auraAngle.y);
 			    thiz->setYHeadRot(auraAngle.y);
                 thiz->setRotationX(auraAngle.x);
             }
-            if (targetLock) {
+            if (targetLock && !silentRotations) {
                 thiz->setRotationY(auraAngle.y);
             }
 		}
