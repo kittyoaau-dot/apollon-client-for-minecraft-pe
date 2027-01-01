@@ -37,10 +37,12 @@ test -n "${ASM_FILE}"
         symbol = substr(line, index(line, ":") + 1)
         header[start_line] = symbol
         for (j = start_line; j < start_line + 500; j++) wanted[j] = 1
+        if (start_line + 500 > maxline) maxline = start_line + 500
       }
       close(starts_file)
     }
     {
+      if (NR > maxline) exit
       if (wanted[NR]) {
         if (header[NR] != "") print "\\n===== " header[NR] " @ line " NR " ====="
         print
