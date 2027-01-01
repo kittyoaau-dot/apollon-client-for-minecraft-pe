@@ -20,9 +20,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
       - name: Install Android NDK
-        uses: android-actions/ndk@v1
-        with:
-          ndk-version: 23.1.7779620
+        run: sdkmanager "ndk;23.1.7779620"
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
