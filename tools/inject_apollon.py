@@ -83,6 +83,9 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
 
 def inject_touch_dispatch(activity_file: Path) -> None:
     source = activity_file.read_text(encoding="utf-8")
+    if "Lcom/apollon/Bootstrap;->onTouch(FFI)Z" in source:
+        print("Touch dispatch already injected; leaving MainActivity unchanged.")
+        return
     if "dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in source:
         raise RuntimeError("MainActivity already declares dispatchTouchEvent; integrate the callback manually")
     import re
