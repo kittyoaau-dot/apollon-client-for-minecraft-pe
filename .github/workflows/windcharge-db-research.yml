@@ -1,4 +1,4 @@
-name: WindCharge database analysis # inspect explosion and MobIsJumping component call paths
+name: WindCharge database analysis # one-pass extraction of native jump and LocalPlayer tick paths
 
 on:
   push:
