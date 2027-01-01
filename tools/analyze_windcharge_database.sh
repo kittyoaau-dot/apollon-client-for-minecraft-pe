@@ -35,6 +35,12 @@ echo "Archive contents:"
   echo
   echo "Player jump and input candidates:"
   rg -n -i --no-heading --max-count 100 'MobJump|jumpFromGround|startJump|isJumping|Jump.*(Input|input)|Input.*Jump|PlayerAuthInput' "${EXTRACT_DIR}" || true
+  echo
+  echo "Disassembly windows around WindCharge registration, burst, and jump/input references:"
+  rg -n -C 45 --max-count 20 'aWindChargeProj|aWindchargeproj|aWindBurstOnHit|aWindBurst[[:space:]]|aPlayerauthinpu|aStartjump|aMobjumpsystem|aJumpfromground|aWindChargeBurs' "${EXTRACT_DIR}" || true
+  echo
+  echo "Named candidate function boundaries:"
+  rg -n -C 25 '^sub_(F308840|C9FFD00|BA7F9C4|FD4119C|8178980|F3A5074|C8E2014|B702DFC|F1872CC)([[:space:]]|:|$)' "${EXTRACT_DIR}" || true
 } | tee "${REPORT}"
 
 echo "Report written to ${REPORT}"
