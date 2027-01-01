@@ -25,6 +25,7 @@ echo "Archive contents:"
   echo "Archive SHA-256: ${EXPECTED_SHA256}"
   echo
   echo "Extracted files:"
+  ASM_FILE="$(find "${EXTRACT_DIR}" -type f -name '*.asm' | head -n 1)"
   find "${EXTRACT_DIR}" -type f -printf '%p (%s bytes)\n' | head -200
   echo
   echo "Wind-charge and projectile symbol/string matches:"
@@ -42,8 +43,7 @@ echo "Archive contents:"
   echo "MobIsJumpingFlagComponent and NormalTick system call-site windows:"
   awk '
     BEGIN {
-      split("47419029-47419119,47419459-47419549,47452090-47452180,47453761-47453851,47467717-47467807,47483656-47483746,47565414-47565504,47573714-47573804,47648513-47648603,47663691-47663781,47677961-47678051,47910300-47910390,48254528-48254618,48271491-48271581,53953058-53953148,54002328-54002418,54008091-54008181,54085158-54085248,47246280-47246420,48184990-48185130", r, ",")
-      n = length(r)
+undefined
       for (i = 1; i <= n; i++) {
         split(r[i], b, "-"); lo[i] = b[1]; hi[i] = b[2]
       }
@@ -59,7 +59,6 @@ echo "Archive contents:"
   echo "Disassembly windows around WindCharge registration, burst, and jump/input references:"
   rg -n -C 45 --max-count 20 'aWindChargeProj|aWindchargeproj|aWindBurstOnHit|aWindBurst[[:space:]]|aPlayerauthinpu|aStartjump|aMobjumpsystem|aJumpfromground|aWindChargeBurs' "${EXTRACT_DIR}" || true
   echo
-  ASM_FILE="$(find "${EXTRACT_DIR}" -type f -name '*.asm' | head -n 1)"
   echo "Focused function bodies (first 700 assembly lines each):"
   for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703D04 sub_B746818 sub_B72DD24 sub_B772AC0 sub_B725408 sub_B726170 sub_A772168 sub_6BEDA24 sub_CDD8840 sub_C937698 sub_D6B0D68 sub_6478734 sub_CFA5130 sub_D252018 sub_D25BEBC sub_C8E2014 sub_F1872CC sub_8178980 sub_B8D5E94; do
     start="$(rg -n "^${symbol}[[:space:]]" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
@@ -78,26 +77,6 @@ echo "Archive contents:"
   echo
   echo "Wind burst component vtable/type references:"
   rg -n -C 40 --max-count 20 '13C88818|WindChargeProjectile|wind_burst_on_hit' "${ASM_FILE}" || true
-  echo
-  echo "Exact PlayerAuthInput, projectile, and jump code windows:"
-  for range in \
-    56127925,56128060 \
-    75287600,75287740 \
-    79095840,79095980 \
-    79097050,79097200 \
-    80192280,80192480 \
-    95851590,95851790 \
-    47380060,47380395 \
-    47381590,47381880 \
-    47495260,47495480 \
-    59864040,59864220 \
-    59874920,59875120 \
-    59882690,59882900 \
-    59889580,59889840; do
-      echo
-      echo "===== ASM lines ${range} ====="
-      sed -n "${range}p" "${ASM_FILE}"
-  done
   echo
   echo "Additional jump-system callbacks:"
   for symbol in sub_B703D04 sub_B746818 sub_B725408 sub_B726170 sub_B747000; do
