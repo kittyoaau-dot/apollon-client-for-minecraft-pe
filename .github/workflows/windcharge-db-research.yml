@@ -1,4 +1,4 @@
-name: WindCharge database analysis # inspect packet input layout and native jump callbacks
+name: WindCharge database analysis # inspect jump system execution functions and old-offset candidates
 
 on:
   push:
