@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - 1.26.71.1-compat
+    paths:
+      - app/src/main/jni/**
+      - app/src/main/java/**
+      - app/build.gradle
+      - build.gradle
+      - gradle.properties
+      - settings.gradle
+      - gradle/wrapper/**
+      - tools/inject_apollon.py
+      - tests/**
+      - .github/workflows/android-build.yml
   workflow_dispatch:
 
 jobs:
