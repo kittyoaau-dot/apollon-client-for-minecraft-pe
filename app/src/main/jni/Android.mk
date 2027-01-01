@@ -15,7 +15,7 @@ LOCAL_CFLAGS := -w -s -Wno-error=format-security -fvisibility=hidden -fpermissiv
 LOCAL_CPPFLAGS := -w -s -Wno-error=format-security -fvisibility=hidden -Werror -std=c++17
 LOCAL_CPPFLAGS += -Wno-error=c++11-narrowing -fpermissive -Wall -fexceptions
 LOCAL_LDFLAGS += -Wl,--gc-sections,--strip-all,-llog
-LOCAL_LDLIBS := -lz -landroid -lEGL -lGLESv2
+LOCAL_LDLIBS := -lz -landroid -lEGL -lGLESv2 -ldl
 LOCAL_ARM_MODE := thumb
 
 
@@ -29,6 +29,7 @@ LOCAL_C_INCLUDES += $(LOCAL_PATH)
 LOCAL_STATIC_LIBRARIES := libdobby
 
 LOCAL_SRC_FILES := main.cpp \
+    in_game_overlay.cpp \
 	ImGui/imgui.cpp \
     ImGui/imgui_draw.cpp \
     ImGui/imgui_widgets.cpp \
