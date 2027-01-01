@@ -74,8 +74,45 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
     invoke-static {v0}, Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V
     return-void
 .end method
+
+.method public static native onTouch(FFI)Z
+.end method
 """, encoding="utf-8")
 
+
+
+def inject_touch_dispatch(activity_file: Path) -> None:
+    source = activity_file.read_text(encoding="utf-8")
+    if "dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in source:
+        raise RuntimeError("MainActivity already declares dispatchTouchEvent; integrate the callback manually")
+    import re
+    match = re.search(r"^\.super\s+(L[^;]+;)", source, re.M)
+    if not match:
+        raise RuntimeError("MainActivity superclass declaration was not found")
+    superclass = match.group(1)
+    method = (
+        "\n.method public dispatchTouchEvent(Landroid/view/MotionEvent;)Z\n"
+        "    .locals 4\n"
+        "    move-object v0, p1\n"
+        "    invoke-virtual {v0}, Landroid/view/MotionEvent;->getX()F\n"
+        "    move-result v1\n"
+        "    invoke-virtual {v0}, Landroid/view/MotionEvent;->getY()F\n"
+        "    move-result v2\n"
+        "    invoke-virtual {v0}, Landroid/view/MotionEvent;->getActionMasked()I\n"
+        "    move-result v3\n"
+        "    invoke-static {v1, v2, v3}, Lcom/apollon/Bootstrap;->onTouch(FFI)Z\n"
+        "    move-result v0\n"
+        "    if-eqz v0, :dispatch_to_game\n"
+        "    const/4 v0, 0x1\n"
+        "    return v0\n"
+        ":dispatch_to_game\n"
+        "    invoke-super {p0, p1}, " + superclass + "->dispatchTouchEvent(Landroid/view/MotionEvent;)Z\n"
+        "    move-result v0\n"
+        "    return v0\n"
+        ".end method\n"
+    )
+    activity_file.write_text(source.rstrip() + method, encoding="utf-8")
+    print("Injected in-game touch dispatch into " + str(activity_file))
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -105,6 +142,7 @@ def main() -> int:
     try:
         smali_root, activity = find_main_activity(smali_roots)
         inject_loader(activity, smali_root)
+        inject_touch_dispatch(activity)
     except RuntimeError as exc:
         parser.error(str(exc))
 
