@@ -39,8 +39,25 @@ echo "Archive contents:"
   echo "Disassembly windows around WindCharge registration, burst, and jump/input references:"
   rg -n -C 45 --max-count 20 'aWindChargeProj|aWindchargeproj|aWindBurstOnHit|aWindBurst[[:space:]]|aPlayerauthinpu|aStartjump|aMobjumpsystem|aJumpfromground|aWindChargeBurs' "${EXTRACT_DIR}" || true
   echo
-  echo "Named candidate function boundaries:"
-  rg -n -C 25 '^sub_(F308840|C9FFD00|BA7F9C4|FD4119C|8178980|F3A5074|C8E2014|B702DFC|F1872CC)([[:space:]]|:|$)' "${EXTRACT_DIR}" || true
+  ASM_FILE="$(find "${EXTRACT_DIR}" -type f -name '*.asm' | head -n 1)"
+  echo "Focused function bodies (first 700 assembly lines each):"
+  for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703B4C sub_C8E2014 sub_F1872CC; do
+    start="$(rg -n "^${symbol}[[:space:]]" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
+    if [[ -n "${start}" ]]; then
+      end="$(rg -n "^; End of function ${symbol}" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
+      limit=$((start + 699))
+      if [[ -n "${end}" && "${end}" -lt "${limit}" ]]; then limit="${end}"; fi
+      echo
+      echo "===== ${symbol} (ASM lines ${start}-${limit}) ====="
+      sed -n "${start},${limit}p" "${ASM_FILE}"
+    fi
+  done
+  echo
+  echo "Direct WindCharge/jump code references with surrounding instructions:"
+  rg -n -C 65 --max-count 30 'ADRL[[:space:]]+X[0-9]+, (aWindChargeProj|aWindchargeproj|aWindBurst|aMobjumpsystem|aJumpfromground|aPlayerauthinpu)' "${ASM_FILE}" || true
+  echo
+  echo "Wind burst component vtable/type references:"
+  rg -n -C 40 --max-count 20 '13C88818|WindChargeProjectile|wind_burst_on_hit' "${ASM_FILE}" || true
 } | tee "${REPORT}"
 
 echo "Report written to ${REPORT}"
