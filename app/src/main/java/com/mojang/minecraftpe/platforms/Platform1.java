@@ -91,23 +91,18 @@ public class Platform1 extends Activity {
             }, 20);          
         }
 	public static void loadLib(Context context, String libraryName) {
+        // Android.mk builds this library as libReverseSigma.so and Gradle
+        // packages it into the APK's ABI-specific jniLibs directory.
+        // The old assets/icu/demo.dat payload is not present in this repository.
         try {
-            AssetManager assetManager = context.getAssets();
-            InputStream inputStream = assetManager.open("assets/icu/" + libraryName);
-            File libraryDir = context.getDir("lib", Context.MODE_PRIVATE);
-            File outputFile = new File(libraryDir, libraryName);
-            OutputStream outputStream = new FileOutputStream(outputFile);
-            byte[] buffer = new byte[1024];
-            int length;
-            while ((length = inputStream.read(buffer)) > 0) {
-                outputStream.write(buffer, 0, length);
-            }
-            outputStream.close();
-            inputStream.close();
-            System.load(outputFile.getAbsolutePath());
-        } catch (IOException e) {
+            System.loadLibrary("ReverseSigma");
+        } catch (UnsatisfiedLinkError error) {
+            Toast.makeText(context, "Apollon native library failed to load: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+            throw error;
         }
     }
+
 	public static WindowManager.LayoutParams getAttributes(Context context, boolean isWindow) {
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         int additionalFlags = 0;
