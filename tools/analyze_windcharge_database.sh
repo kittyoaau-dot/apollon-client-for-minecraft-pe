@@ -41,7 +41,7 @@ echo "Archive contents:"
   echo
   ASM_FILE="$(find "${EXTRACT_DIR}" -type f -name '*.asm' | head -n 1)"
   echo "Focused function bodies (first 700 assembly lines each):"
-  for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703B4C sub_C8E2014 sub_F1872CC; do
+  for symbol in sub_F308840 sub_C9FFD00 sub_FD4119C sub_B702DFC sub_B70302C sub_B703D04 sub_B746818 sub_B72DD24 sub_B772AC0 sub_B725408 sub_B726170 sub_A772168 sub_6BEDA24 sub_D252018 sub_D25BEBC sub_C8E2014 sub_F1872CC; do
     start="$(rg -n "^${symbol}[[:space:]]" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
     if [[ -n "${start}" ]]; then
       end="$(rg -n "^; End of function ${symbol}" "${ASM_FILE}" | head -n 1 | cut -d: -f1 || true)"
