@@ -1,4 +1,4 @@
-name: WindCharge database analysis # inspect jump system execution functions and old-offset candidates
+name: WindCharge database analysis # locate current LocalPlayer tick and actor accessor offsets
 
 on:
   push:
