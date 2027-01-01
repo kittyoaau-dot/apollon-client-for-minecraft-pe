@@ -25,6 +25,7 @@ EglSwapBuffers g_originalSwapBuffers = nullptr;
 EGLContext g_imguiContext = EGL_NO_CONTEXT;
 bool g_imguiReady = false;
 bool g_menuVisible = true;
+bool g_touchCaptured = false;
 std::mutex g_imguiMutex;
 
 void ShutdownContext() {
@@ -109,11 +110,19 @@ Java_com_apollon_Bootstrap_onTouch(JNIEnv*, jclass, jfloat x, jfloat y, jint act
     if (!g_imguiReady || !g_menuVisible) return JNI_FALSE;
     ImGuiIO& io = ImGui::GetIO();
     io.MousePos = ImVec2(x, y);
-    switch (action) {
-        case 0: io.MouseDown[0] = true; break;  // ACTION_DOWN
-        case 1: case 3: io.MouseDown[0] = false; break; // UP / CANCEL
-        case 2: break; // MOVE
-        default: return JNI_FALSE;
+    if (action == 0) { // ACTION_DOWN: decide capture once for the entire gesture.
+        g_touchCaptured = io.WantCaptureMouse;
+        io.MouseDown[0] = true;
+        return g_touchCaptured ? JNI_TRUE : JNI_FALSE;
     }
-    return io.WantCaptureMouse ? JNI_TRUE : JNI_FALSE;
+    if (action == 2) { // ACTION_MOVE
+        return g_touchCaptured ? JNI_TRUE : JNI_FALSE;
+    }
+    if (action == 1 || action == 3) { // ACTION_UP / ACTION_CANCEL
+        const bool captured = g_touchCaptured;
+        io.MouseDown[0] = false;
+        g_touchCaptured = false;
+        return captured ? JNI_TRUE : JNI_FALSE;
+    }
+    return g_touchCaptured ? JNI_TRUE : JNI_FALSE;
 }
