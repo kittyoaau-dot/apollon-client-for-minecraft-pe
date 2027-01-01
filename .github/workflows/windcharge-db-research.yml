@@ -1,4 +1,4 @@
-name: WindCharge database analysis # locate current LocalPlayer tick and actor accessor offsets
+name: WindCharge database analysis # inspect explosion and MobIsJumping component call paths
 
 on:
   push:
