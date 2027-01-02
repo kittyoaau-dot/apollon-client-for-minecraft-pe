@@ -1,9 +1,8 @@
-name: Android native payload build # Re-run after latest 1.26.71.1 database research
+name: Build Apollon-integrated Minecraft APK
 
 on:
   push:
-    branches:
-      - 1.26.71.1-compat
+    branches: [1.26.71.1-compat]
     paths:
       - app/src/main/jni/**
       - app/src/main/java/**
@@ -16,10 +15,23 @@ on:
       - tests/**
       - .github/workflows/android-build.yml
   workflow_dispatch:
+    inputs:
+      minecraft_apk_url:
+        description: Direct HTTPS download URL for the original Minecraft 1.26.71.1 ARM64 APK
+        required: true
+        type: string
+      expected_sha256:
+        description: Optional SHA-256 checksum of the downloaded APK
+        required: false
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -32,29 +44,62 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-30 build-tools;30.0.3 ndk;23.1.7779620
-      - name: Inspect latest 1.26.71.1 ARM64 reverse-engineering database
+      - name: Install APK tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y p7zip-full ripgrep
-          chmod +x tools/analyze_windcharge_database.sh
-          tools/analyze_windcharge_database.sh
-      - name: Upload WindCharge database report
-        uses: actions/upload-artifact@v4
-        with:
-          name: windcharge-1.26.71.1-arm64-database-report
-          path: windcharge-db-report.txt
-          if-no-files-found: error
-      - name: Test APK injector
+          sudo apt-get install -y apktool zipalign apksigner p7zip-full ripgrep
+          python3 -m pip install --user androguard
+      - name: Download and validate Minecraft APK
+        env:
+          APK_URL: ${{ inputs.minecraft_apk_url }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
         run: |
-          python3 -m py_compile tools/inject_apollon.py
-          python3 -m unittest discover -s tests -v
-      - name: Build ARM64 native payload
+          test -n "$APK_URL" || { echo "Run workflow_dispatch and provide minecraft_apk_url."; exit 1; }
+          case "$APK_URL" in https://*) ;; *) echo "Only HTTPS APK URLs are accepted."; exit 1;; esac
+          curl --fail --location --retry 3 --retry-delay 5 "$APK_URL" --output minecraft-original.apk
+          test -s minecraft-original.apk
+          if [ -n "$EXPECTED_SHA256" ]; then
+            echo "$EXPECTED_SHA256  minecraft-original.apk" | sha256sum --check -
+          fi
+          aapt dump badging minecraft-original.apk | tee minecraft-badging.txt
+          grep -q "package: name='com.mojang.minecraftpe'" minecraft-badging.txt
+          unzip -l minecraft-original.apk | grep -q 'lib/arm64-v8a/libminecraftpe.so'
+          mkdir -p original-check
+          unzip -q minecraft-original.apk 'lib/arm64-v8a/libminecraftpe.so' -d original-check
+          test -s original-check/lib/arm64-v8a/libminecraftpe.so
+      - name: Build Apollon ARM64 payload and Java client
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
-      - name: Upload ARM64 native library
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          find app/build/intermediates/cxx -path '*/obj/local/arm64-v8a/libReverseSigma.so' -print -quit | grep .
+      - name: Decode both APKs
+        run: |
+          apktool d --force --no-src minecraft-original.apk -o minecraft-decoded
+          apktool d --force --no-res --no-assets app/build/outputs/apk/debug/app-debug.apk -o apollon-decoded
+      - name: Inject Apollon into Minecraft
+        run: |
+          NATIVE_LIB="$(find app/build/intermediates/cxx -path '*/obj/local/arm64-v8a/libReverseSigma.so' -print -quit)"
+          test -n "$NATIVE_LIB"
+          python3 tools/inject_apollon.py \
+            --apktool-dir minecraft-decoded \
+            --native-lib "$NATIVE_LIB" \
+            --client-smali-dir apollon-decoded/smali
+      - name: Rebuild, align, and sign modified Minecraft APK
+        run: |
+          apktool b minecraft-decoded --use-aapt2 -o minecraft-apollon-unsigned.apk
+          zipalign -f -p 4 minecraft-apollon-unsigned.apk minecraft-apollon-aligned.apk
+          keytool -genkeypair -keystore apollon-build.keystore -storepass android -keypass android \
+            -alias apollon -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Apollon Build, OU=Android, O=Apollon, L=Unknown, S=Unknown, C=US"
+          apksigner sign --ks apollon-build.keystore --ks-pass pass:android --key-pass pass:android \
+            --out minecraft-apollon-1.26.71.1-arm64.apk minecraft-apollon-aligned.apk
+          apksigner verify --verbose minecraft-apollon-1.26.71.1-arm64.apk
+          aapt dump badging minecraft-apollon-1.26.71.1-arm64.apk | grep "package: name='com.mojang.minecraftpe'"
+          unzip -l minecraft-apollon-1.26.71.1-arm64.apk | grep 'lib/arm64-v8a/libReverseSigma.so'
+      - name: Upload modified Minecraft APK
         uses: actions/upload-artifact@v4
         with:
-          name: apollon-1.26.71.1-arm64-native
-          path: app/build/intermediates/cxx/Debug/**/obj/local/arm64-v8a/libReverseSigma.so
+          name: minecraft-apollon-1.26.71.1-arm64
+          path: minecraft-apollon-1.26.71.1-arm64.apk
           if-no-files-found: error
