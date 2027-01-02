@@ -58,7 +58,7 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
             raise RuntimeError("Malformed invoke-super line in onCreate")
         method = method[:line_end + 1] + "    " + marker + "\n" + method[line_end + 1:]
         source = source[:method_start] + method + source[method_end:]
-        activity.write_text(source, encoding="utf-8")
+        activity_file.write_text(source, encoding="utf-8")
         print(f"Injected loader call into {activity_file}")
     else:
         print("Bootstrap call already present; leaving MainActivity unchanged.")
