@@ -5,7 +5,8 @@ on:
     inputs:
       minecraft_apk_url:
         description: Direct HTTPS download URL for the original Minecraft 1.26.71.1 ARM64 APK
-        required: true
+        required: false
+        default: "https://dl.minecraftandroid.net/minecraft-pe/1-26-71-1/minecraft-1.26.71.1-arm64-v8a.apk"
         type: string
       expected_sha256:
         description: Optional SHA-256 checksum of the downloaded APK
