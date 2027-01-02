@@ -1,19 +1,6 @@
 name: Build Apollon-integrated Minecraft APK
 
 on:
-  push:
-    branches: [1.26.71.1-compat]
-    paths:
-      - app/src/main/jni/**
-      - app/src/main/java/**
-      - app/build.gradle
-      - build.gradle
-      - gradle.properties
-      - settings.gradle
-      - gradle/wrapper/**
-      - tools/inject_apollon.py
-      - tests/**
-      - .github/workflows/android-build.yml
   workflow_dispatch:
     inputs:
       minecraft_apk_url:
@@ -24,9 +11,6 @@ on:
         description: Optional SHA-256 checksum of the downloaded APK
         required: false
         type: string
-
-permissions:
-  contents: read
 
 jobs:
   build:
