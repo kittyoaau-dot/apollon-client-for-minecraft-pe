@@ -124,6 +124,8 @@ def main() -> int:
     parser.add_argument("--native-lib", required=True, type=Path,
                         help="Built libReverseSigma.so for ARM64")
     parser.add_argument("--abi", default="arm64-v8a", choices=("arm64-v8a",))
+    parser.add_argument("--client-smali-dir", required=True, type=Path,
+                        help="Decoded Apollon APK smali directory containing platform classes")
     args = parser.parse_args()
 
     root = args.apktool_dir.resolve()
@@ -144,8 +146,20 @@ def main() -> int:
     smali_roots = sorted(p for p in root.glob("smali*") if p.is_dir())
     try:
         smali_root, activity = find_main_activity(smali_roots)
+        client_classes = args.client_smali_dir / "com" / "mojang" / "minecraftpe" / "platforms"
+        if not client_classes.is_dir():
+            raise RuntimeError(f"Apollon platform classes not found under {client_classes}")
+        destination_classes = smali_root / "com" / "mojang" / "minecraftpe" / "platforms"
+        if destination_classes.exists():
+            shutil.rmtree(destination_classes)
+        shutil.copytree(client_classes, destination_classes)
         inject_loader(activity, smali_root)
-        inject_touch_dispatch(activity)
+        source = activity_file.read_text(encoding="utf-8")
+        call = "invoke-static {p0}, Lcom/mojang/minecraftpe/platforms/Platform1;->initialize(Landroid/content/Context;)V"
+        if call not in source:
+            marker = "invoke-static {}, Lcom/apollon/Bootstrap;->load()V"
+            source = source.replace(marker, marker + "\n    " + call, 1)
+            activity_file.write_text(source, encoding="utf-8")
     except RuntimeError as exc:
         parser.error(str(exc))
 
@@ -153,7 +167,7 @@ def main() -> int:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.native_lib, destination)
     print(f"Copied native payload to {destination}")
-    print("Next: apktool b, zipalign, and sign the rebuilt APK. libminecraftpe.so was not replaced.")
+    print("Apollon UI classes and native payload packaged in Minecraft process. libminecraftpe.so was not replaced.")
     return 0
 
 
