@@ -75,7 +75,7 @@ jobs:
           find app/build/intermediates/cxx -path '*/obj/local/arm64-v8a/libReverseSigma.so' -print -quit | grep .
       - name: Decode both APKs
         run: |
-          apktool d --force --no-src minecraft-original.apk -o minecraft-decoded
+          apktool d --force minecraft-original.apk -o minecraft-decoded
           apktool d --force --no-res --no-assets app/build/outputs/apk/debug/app-debug.apk -o apollon-decoded
       - name: Inject Apollon into Minecraft
         run: |
