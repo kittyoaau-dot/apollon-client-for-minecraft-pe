@@ -1,157 +1,128 @@
 package com.mojang.minecraftpe.platforms;
+
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.PixelFormat;
-import android.graphics.Point;
-import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.widget.LinearLayout;
-import android.view.WindowManager;
-import com.mojang.minecraftpe.platforms.Platform2;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.FileOutputStream;
-import android.view.WindowManager.LayoutParams;
-import android.view.Display;
-import android.util.TypedValue;
-import android.provider.Settings;
-import android.widget.Toast;
-import android.content.Intent;
-import android.Manifest;
-import android.net.Uri;
-import java.io.IOException;
-import java.io.File;
-import android.content.pm.PackageManager;
-import android.content.res.AssetManager;
-public class Platform1 extends Activity {
-	
-    public static WindowManager manager;
-    public static  WindowManager.LayoutParams vParams;
-	public static  WindowManager.LayoutParams wParams;
-    
-    public static  View vTouch;
-    public static  WindowManager windowManager,xfqManager;
-    
-    public static int 真实宽;//分辨率x
-    public static int 真实高;//分辨率y
-    
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        initialize(this);
-    }
-    
-    public static void initialize(Context context) {
-		loadLib(context, "demo.dat");
-        manager = ((Activity) context).getWindowManager();
-        vParams = getAttributes(context, false);
-        wParams = getAttributes(context, true);
-        Platform2 display = new Platform2(context);
-        vTouch = new View(context);
-        manager.addView(vTouch, vParams);
-        manager.addView(display, wParams);
+import android.widget.FrameLayout;
 
-        vTouch.setOnTouchListener(new View.OnTouchListener() {
-                @Override
-                public boolean onTouch(View v, MotionEvent event) {
-                    int action = event.getAction();
-                    switch (action) {
-                        case MotionEvent.ACTION_MOVE:
-                        case MotionEvent.ACTION_DOWN:
-                        case MotionEvent.ACTION_UP:
-                            Platform2.MotionEventClick(action != MotionEvent.ACTION_UP, event.getRawX(), event.getRawY());
-                            break;
-                        default:
-                            break;
+/**
+ * Attaches Apollon's transparent GLES UI directly to Minecraft's Activity
+ * content. No TYPE_APPLICATION/TYPE_APPLICATION_OVERLAY windows are created.
+ */
+public final class Platform1 {
+    private static FrameLayout container;
+    private static View touchView;
+    private static Platform2 display;
+    private static Handler handler;
+    private static Runnable boundsUpdater;
+    private static Activity host;
+
+    private Platform1() {}
+
+    public static synchronized void initialize(Context context) {
+        if (!(context instanceof Activity)) {
+            throw new IllegalArgumentException("Minecraft context must be an Activity");
+        }
+
+        Activity activity = (Activity) context;
+        if (container != null && host == activity && container.getParent() != null) {
+            return;
+        }
+        cleanup();
+
+        System.loadLibrary("ReverseSigma");
+
+        host = activity;
+        container = new FrameLayout(activity);
+        container.setClipChildren(false);
+        container.setClipToPadding(false);
+
+        display = new Platform2(activity);
+        display.setZOrderOnTop(true);
+        display.getHolder().setFormat(PixelFormat.TRANSLUCENT);
+        FrameLayout.LayoutParams displayParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        container.addView(display, displayParams);
+
+        touchView = new View(activity);
+        touchView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        touchView.setClickable(true);
+        touchView.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            switch (action) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE:
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    Platform2.MotionEventClick(
+                            action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE,
+                            event.getRawX(), event.getRawY());
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        FrameLayout.LayoutParams touchParams = new FrameLayout.LayoutParams(1, 1);
+        container.addView(touchView, touchParams);
+
+        activity.addContentView(container, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+
+        handler = new Handler(activity.getMainLooper());
+        boundsUpdater = new Runnable() {
+            @Override public void run() {
+                if (host != activity || container == null || touchView == null) return;
+                try {
+                    String[] rect = Platform2.getWindowRect().split("\\|");
+                    if (rect.length == 4) {
+                        int x = Integer.parseInt(rect[0]);
+                        int y = Integer.parseInt(rect[1]);
+                        int width = Integer.parseInt(rect[2]);
+                        int height = Integer.parseInt(rect[3]);
+                        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams)
+                                touchView.getLayoutParams();
+                        if (params.width != width || params.height != height
+                                || params.leftMargin != x || params.topMargin != y) {
+                            params.width = Math.max(1, width);
+                            params.height = Math.max(1, height);
+                            params.leftMargin = x;
+                            params.topMargin = y;
+                            touchView.setLayoutParams(params);
+                        }
                     }
-                   return false;
+                } catch (RuntimeException ignored) {
+                    // Native UI may not have published its hit rectangle yet.
                 }
-            });
-        final Handler handler = new Handler();
-        handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        String rect[] = Platform2.getWindowRect().split("\\|");
-                        vParams.x = Integer.parseInt(rect[0]);
-                        vParams.y = Integer.parseInt(rect[1]);
-                        vParams.width = Integer.parseInt(rect[2]);
-                        vParams.height = Integer.parseInt(rect[3]);
-                        manager.updateViewLayout(vTouch, vParams);
-                    } catch (Exception e) {
-                    }
-                    handler.postDelayed(this, 20);
-                }
-            }, 20);          
-        }
-	public static void loadLib(Context context, String libraryName) {
-        // Android.mk builds this library as libReverseSigma.so and Gradle
-        // packages it into the APK's ABI-specific jniLibs directory.
-        // The old assets/icu/demo.dat payload is not present in this repository.
-        try {
-            System.loadLibrary("ReverseSigma");
-        } catch (UnsatisfiedLinkError error) {
-            Toast.makeText(context, "Apollon native library failed to load: " + error.getMessage(),
-                    Toast.LENGTH_LONG).show();
-            throw error;
-        }
+                handler.postDelayed(this, 20L);
+            }
+        };
+        handler.post(boundsUpdater);
     }
 
-	public static WindowManager.LayoutParams getAttributes(Context context, boolean isWindow) {
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams();
-        int additionalFlags = 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-            additionalFlags = WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
+    public static synchronized void shutdown() {
+        cleanup();
+    }
+
+    private static void cleanup() {
+        if (handler != null && boundsUpdater != null) {
+            handler.removeCallbacks(boundsUpdater);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CUPCAKE) {
-            additionalFlags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        if (container != null && container.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) container.getParent()).removeView(container);
         }
-
-        // ОПРЕДЕЛИТЕ ЗДЕСЬ НУЖНЫЕ РАЗМЕРЫ.  Примеры:
-		int width = WindowManager.LayoutParams.WRAP_CONTENT;
-        int height = WindowManager.LayoutParams.WRAP_CONTENT;
-
-        if (isWindow) {
-            width = WindowManager.LayoutParams.MATCH_PARENT;
-            height = WindowManager.LayoutParams.MATCH_PARENT;
+        if (display != null) {
+            display.onPause();
         }
-
-        params.width = width;
-        params.height = height;
-
-        params.x = 0;
-        params.y = 0;
-
-        params.type = WindowManager.LayoutParams.TYPE_APPLICATION; // Или TYPE_APPLICATION_OVERLAY (ВАЖНО: требуются разрешения)
-
-        // **ВНИМАНИЕ:** Флаги определяют поведение окна. Удалите , если окно должно получать ввод.
-        int flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_OVERSCAN |
-			WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
-			WindowManager.LayoutParams.FLAG_SPLIT_TOUCH |
-			WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |additionalFlags;
-
-        if (isWindow) {
-            flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        } else {
-            flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; // Или другие нужные флаги
-        }
-
-        params.flags = flags;
-
-        params.format = PixelFormat.RGBA_8888;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        }
-
-        if (!isWindow) params.gravity = Gravity.TOP | Gravity.LEFT;
-
-        return params;
+        handler = null;
+        boundsUpdater = null;
+        touchView = null;
+        display = null;
+        container = null;
+        host = null;
     }
 }
