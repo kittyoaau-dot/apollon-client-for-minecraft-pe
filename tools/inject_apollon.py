@@ -37,7 +37,7 @@ def find_main_activity(smali_roots: list[Path]) -> tuple[Path, Path]:
 
 
 def inject_loader(activity_file: Path, smali_root: Path) -> None:
-    source = activity_file.read_text(encoding="utf-8")
+    source = activity.read_text(encoding="utf-8")
     marker = "invoke-static {}, Lcom/apollon/Bootstrap;->load()V"
     if marker not in source:
         signature_pos = source.find("onCreate(Landroid/os/Bundle;)V")
@@ -58,7 +58,7 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
             raise RuntimeError("Malformed invoke-super line in onCreate")
         method = method[:line_end + 1] + "    " + marker + "\n" + method[line_end + 1:]
         source = source[:method_start] + method + source[method_end:]
-        activity_file.write_text(source, encoding="utf-8")
+        activity.write_text(source, encoding="utf-8")
         print(f"Injected loader call into {activity_file}")
     else:
         print("Bootstrap call already present; leaving MainActivity unchanged.")
@@ -82,7 +82,7 @@ def inject_loader(activity_file: Path, smali_root: Path) -> None:
 
 
 def inject_touch_dispatch(activity_file: Path) -> None:
-    source = activity_file.read_text(encoding="utf-8")
+    source = activity.read_text(encoding="utf-8")
     if "Lcom/apollon/Bootstrap;->onTouch(FFI)Z" in source:
         print("Touch dispatch already injected; leaving MainActivity unchanged.")
         return
@@ -154,12 +154,12 @@ def main() -> int:
             shutil.rmtree(destination_classes)
         shutil.copytree(client_classes, destination_classes)
         inject_loader(activity, smali_root)
-        source = activity_file.read_text(encoding="utf-8")
+        source = activity.read_text(encoding="utf-8")
         call = "invoke-static {p0}, Lcom/mojang/minecraftpe/platforms/Platform1;->initialize(Landroid/content/Context;)V"
         if call not in source:
             marker = "invoke-static {}, Lcom/apollon/Bootstrap;->load()V"
             source = source.replace(marker, marker + "\n    " + call, 1)
-            activity_file.write_text(source, encoding="utf-8")
+            activity.write_text(source, encoding="utf-8")
     except RuntimeError as exc:
         parser.error(str(exc))
 
