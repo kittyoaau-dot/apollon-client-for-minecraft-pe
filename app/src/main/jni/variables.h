@@ -1,3 +1,4 @@
+// Build verification marker for the latest 1.26.71.1 ARM64 branch.
 json cfg;
 bool fullBright, fogEnable, fastDrop, noHurtCam, noCamDist, noBoatRotation,
 noCamSleep, placeCam, unlockMarket, noSlowDown, fastFall,
